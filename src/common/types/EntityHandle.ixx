@@ -20,22 +20,13 @@ using namespace helios::ecs::common::types;
 using namespace helios::core::common::types;
 export namespace helios::ecs::common::types {
 
-/**
- * @brief Sentinel version for invalid or default-initialized handles.
- */
-constexpr auto InvalidVersion = VersionId{0};
-
-/**
- * @brief Initial version for newly created entities.
- */
-constexpr auto InitialVersion = VersionId{1};
 
 /**
  * @brief Versioned handle used to reference entities in a registry.
  *
  * @tparam TDomainTag Domain tag of the handle type.
  */
-template <typename TDomainTag>
+template <typename TDomainTag = void>
 class EntityHandle {
 
     /**
@@ -67,9 +58,7 @@ public:
      * @param versionId Version identifier, must not be `InvalidVersion`.
      */
     EntityHandle(const EntityId entityId, const VersionId versionId) noexcept
-        : entityId_(entityId), versionId_(versionId) {
-        assert(versionId_ != InvalidVersion && "EntityHandle must not be constructed with InvalidVersion.");
-    }
+        : entityId_(entityId), versionId_(versionId) {}
 
     /**
      * @brief Returns the entity ID.
@@ -134,6 +123,10 @@ public:
 
     [[nodiscard]] EntityHandleValue value() const noexcept {
         return EntityHandleValue(*this);
+    }
+
+    [[nodiscard]] EntityHandle<> toVoid() const noexcept {
+        return EntityHandle<>(entityId_, versionId_);
     }
 };
 
