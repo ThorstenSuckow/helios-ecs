@@ -32,6 +32,20 @@ public:
 
         return THandle{entityId_, versionId_};
     }
+
+
+    [[nodiscard]] HandleTypeId handleTypeId() const noexcept {
+        return handleTypeId_;
+    }
+
+    [[nodiscard]] EntityId entityId() const noexcept {
+        return entityId_;
+    }
+
+    [[nodiscard]] VersionId versionId() const noexcept {
+        return versionId_;
+    }
+
 };
 
 } // namespace helios::ecs::common::types
