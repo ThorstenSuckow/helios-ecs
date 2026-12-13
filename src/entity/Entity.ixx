@@ -245,6 +245,10 @@ public:
     [[nodiscard]] bool isActive() const {
         return entityManager_->template has<ActiveComponent_type>(entityHandle_);
     }
+
+    bool operator==(const Entity& other) const {
+        return entityHandle_ == other.entityHandle_;
+    }
 };
 
 } // namespace helios::ecs
