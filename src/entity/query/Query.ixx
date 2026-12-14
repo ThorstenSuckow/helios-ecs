@@ -111,9 +111,6 @@ private:
         core::common::types::TypeList<TReadComponents...>,
         core::common::types::TypeList<TOptionalComponents...>
     >::list;
-    using OptionalComponents = core::common::traits::WrapElements<SparseSetPtr, OptionalComponentsList>::list;
-    using OptionalComponentsTuple = typename core::common::traits::ListToTuple<OptionalComponents>::tuple;
-    OptionalComponentsTuple optionalComponents_;
 
     /**
      * @brief Pointers to the SparseSets of the dirty component sets.
@@ -167,6 +164,11 @@ private:
             }
         );
 
+        if (sortedRequires_.empty()) {
+            maxEntityId_ = Tombstone;
+            return;
+        }
+
         maxEntityId_ = std::ranges::min(std::views::transform(sortedRequires_, [](const auto* set) {
             return set ? set->maxEntityId() : Tombstone;
         }));
@@ -179,7 +181,9 @@ private:
         auto extractReadComponent(EntityId entityId, const auto& mutableComponentTuples, const SparseSet<TComponent>* set) const {
         using ComponentType = TComponent;
 
-        if constexpr (IsActiveComponent_v<ComponentType>) {
+        if constexpr (core::common::traits::IsInList<ComponentType, OptionalComponentsList>::value) {
+            return std::make_tuple(set && set->contains(entityId) ? set->get(entityId) : nullptr);
+        } else if constexpr (IsActiveComponent_v<ComponentType>) {
             return std::tuple{}; // Active components are not included in the returned tuple.
         } else if constexpr (core::common::traits::IsInList<ComponentType, TWriteComponents...>::value) {
             // will be returned extractMutabelComponent
