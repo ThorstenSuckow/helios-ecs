@@ -41,11 +41,19 @@ export namespace helios::ecs::entity::traits {
    >
    struct QueryBuilder {
 
+        static constexpr bool OnlyActive =[] {
+            if constexpr (requires { TFilter::onlyActive; })  {
+                return TFilter::onlyActive;
+            } else {
+                return false;
+            }
+        }();
+
         using ReadComponents = std::conditional_t<
-           TFilter::onlyActive,
-           typename TReadSet::list::template Prepend<ecs::components::Active>,
-           typename TReadSet::list
-       >;
+            OnlyActive,
+            typename TReadSet::list::template Prepend<ecs::components::Active>,
+            typename TReadSet::list
+        >;
 
         using type =  entity::query::PartialQuery<
             entity::EntityManager<THandle>,
