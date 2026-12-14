@@ -18,6 +18,8 @@ class BindingComponent {
     TTargetHandle targetHandle_{};
 
 public:
+
+    BindingComponent() = default;
     /**
      * @brief Creates a binding from an explicit target handle.
      *
