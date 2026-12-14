@@ -30,7 +30,9 @@ export namespace helios::ecs::entity::query {
     };
 
     template<typename ... TFilters>
-    struct Filter{};
+    struct Filter {
+        using dirtyList = core::common::types::TypeList<>;
+    };
 
     template<typename ... TDirty>
     struct Filter<AnyDirty<TDirty...>> {
