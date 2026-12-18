@@ -84,7 +84,8 @@ export namespace helios::ecs::scheduling {
 
         std::vector<std::vector<std::vector<SystemExecutionEntry>>> systemTypeIdQueue_;
 
-        std::vector<bool> registeredManagerTypeIds_;
+        std::vector<bool> registeredManagerTypeIdsStartQueue_;
+        std::vector<bool> registeredManagerTypeIdsEndQueue_;
 
         using ManagerQueue = std::vector<std::vector<std::vector<ManagerExecutionEntry>>>;
         ManagerQueue managerTypeIdEndQueue_;
@@ -102,7 +103,7 @@ export namespace helios::ecs::scheduling {
         }
 
         template<typename TManager>
-        void prepareManagerRegistration() {
+        void prepareManagerRegistration(const bool isStartQueue) {
             using ManagerType = std::remove_cvref_t<TManager>;
             auto typeId = manager::types::ManagerTypeId::template id<ManagerType>();
 #if HELIOS_DEBUG
@@ -112,14 +113,16 @@ export namespace helios::ecs::scheduling {
             }
 #endif
 
-            if (registeredManagerTypeIds_.size() <= typeId.value()) {
-                registeredManagerTypeIds_.resize(typeId.value() + 1);
+            auto& queue = isStartQueue ? registeredManagerTypeIdsStartQueue_ : registeredManagerTypeIdsEndQueue_;
+
+            if (queue.size() <= typeId.value()) {
+                queue.resize(typeId.value() + 1);
             }
-            if (registeredManagerTypeIds_[typeId.value()]) {
-                assert(false && "Manager was already registered with this schedule.");
+            if (queue[typeId.value()]) {
+                assert(false && "Manager was already registered with this schedule and queue.");
                 std::terminate();
             }
-            registeredManagerTypeIds_[typeId.value()] = true;
+            queue[typeId.value()] = true;
         }
 
         template<typename TManager>
@@ -140,8 +143,8 @@ export namespace helios::ecs::scheduling {
         }
 
         template<typename TManager>
-        void registerManager() {
-            prepareManagerRegistration<TManager>();
+        void registerManager(const bool isStartQueue) {
+            prepareManagerRegistration<TManager>(isStartQueue);
             using ManagerType = std::remove_cvref_t<TManager>;
             auto typeId = manager::types::ManagerTypeId::template id<ManagerType>();
             auto* reg = ecsDataContainer_.tryGet<ecs::manager::ManagerRegistry>();
@@ -477,13 +480,16 @@ export namespace helios::ecs::scheduling {
         requires concepts::ConflictFreeSequentialManagers<TSequentials...>
         Scheduler& enqueueManager(ManagerQueue& managerQueue) {
             isScheduleStartConfigurationPossible_ = false;
+
+            const bool isStartQueue = &managerQueue == &managerTypeIdStartQueue_;
+
             auto& parallelGroup = managerQueue.emplace_back();
             addGroupTiming(&managerQueue == &managerTypeIdEndQueue_
                 ? types::SchedulePhase::End : types::SchedulePhase::Start);
             parallelGroup.reserve(sizeof...(TSequentials));
-            auto addManager = [this]<typename TManager>(auto& sequentialGroup) {
+            auto addManager = [this, &isStartQueue]<typename TManager>(auto& sequentialGroup) {
                 ensureRequiredStorage<TManager>(ecsDataContainer_);
-                registerManager<TManager>();
+                registerManager<TManager>(isStartQueue);
                 sequentialGroup.push_back(ManagerExecutionEntry{ecs::manager::types::ManagerTypeId::template id<TManager>()});
             };
 
